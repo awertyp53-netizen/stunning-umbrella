@@ -1,0 +1,1668 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord + Messenger ULTRA Pro</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <style>
+        :root {
+            --bg: #0e1621;
+            --bg-secondary: #17212b;
+            --bg-tertiary: #242f3d;
+            --bg-hover: #2b3a4a;
+            --text: #ffffff;
+            --text-secondary: #708499;
+            --accent: #3498db;
+            --accent-hover: #2980b9;
+            --bubble-sent: #3498db;
+            --bubble-received: #182533;
+            --green: #43b581;
+            --red: #ff6b6b;
+            --yellow: #f0b232;
+            --border: #17212b;
+            --font-size: 15px;
+            --font-family: 'Segoe UI', sans-serif;
+        }
+        
+        body.theme-light {
+            --bg: #e5e5e5; --bg-secondary: #ffffff; --bg-tertiary: #f0f0f0;
+            --bg-hover: #e0e0e0; --text: #333333; --text-secondary: #888888;
+            --accent: #2b5278; --accent-hover: #3a6d99;
+            --bubble-sent: #e3fee0; --bubble-received: #ffffff;
+            --border: #dddddd;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-family); background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; font-size: var(--font-size); }
+        
+        /* SVG ИКОНКИ (белые) */
+        .svg-icon { width: 20px; height: 20px; fill: #fff; vertical-align: middle; }
+        
+        /* ЭКРАН ВХОДА */
+        .login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--bg); }
+        .login-card { background: var(--bg-secondary); border-radius: 20px; padding: 40px; width: 460px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); text-align: center; }
+        .login-logo { width: 80px; height: 80px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+        .login-logo svg { width: 40px; height: 40px; fill: #fff; }
+        .login-title { font-size: 28px; font-weight: bold; margin-bottom: 5px; }
+        .login-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 30px; }
+        .login-tabs { display: flex; margin-bottom: 25px; border-radius: 10px; overflow: hidden; background: var(--bg-tertiary); }
+        .login-tab { flex: 1; padding: 12px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); background: var(--bg-tertiary); }
+        .login-tab.active { background: var(--accent); color: #fff; }
+        .login-form { display: none; }
+        .login-form.active { display: block; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-label { display: block; font-size: 13px; margin-bottom: 8px; color: var(--text-secondary); }
+        .form-input { width: 100%; padding: 14px; background: var(--bg-tertiary); border: 2px solid var(--accent); border-radius: 10px; color: var(--text); font-size: 15px; outline: none; }
+        .form-input:focus { border-color: var(--accent-hover); }
+        .login-button { width: 100%; padding: 15px; background: var(--accent); border: none; border-radius: 10px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .login-button:hover { background: var(--accent-hover); }
+        .login-error { color: var(--red); font-size: 13px; margin-bottom: 15px; display: none; }
+        
+        /* ОСНОВНОЙ ИНТЕРФЕЙС */
+        .app { display: none; height: 100vh; }
+        .app.active { display: flex; }
+        
+        /* САЙДБАР СЕРВЕРОВ */
+        .server-sidebar { width: 70px; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding-top: 10px; gap: 8px; flex-shrink: 0; }
+        .server-icon { width: 46px; height: 46px; border-radius: 50%; background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 16px; color: var(--text); transition: 0.2s; position: relative; }
+        .server-icon:hover, .server-icon.active { border-radius: 14px; background: var(--accent); }
+        .server-icon::before { content: ''; position: absolute; left: -8px; height: 0; width: 4px; background: #fff; border-radius: 0 4px 4px 0; transition: 0.2s; }
+        .server-icon.active::before { height: 38px; }
+        .add-server-btn { width: 46px; height: 46px; border-radius: 50%; background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--green); font-size: 24px; transition: 0.2s; }
+        .add-server-btn:hover { background: var(--green); color: #fff; }
+        
+        /* САЙДБАР КАНАЛОВ */
+        .channel-sidebar { width: 240px; background: var(--bg-secondary); display: flex; flex-direction: column; flex-shrink: 0; }
+        .channel-header { padding: 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+        .channel-header-title { font-size: 16px; font-weight: bold; }
+        .channel-header-actions { display: flex; gap: 5px; }
+        .icon-btn { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 50%; transition: 0.2s; }
+        .icon-btn:hover { background: var(--bg-hover); }
+        .channel-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .category-title { font-size: 12px; text-transform: uppercase; color: var(--text-secondary); font-weight: bold; margin: 15px 0 5px; padding: 0 10px; }
+        .channel-item { padding: 10px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--text-secondary); transition: 0.2s; margin-bottom: 3px; }
+        .channel-item:hover { background: var(--bg-hover); color: var(--text); }
+        .channel-item.active { background: var(--accent); color: #fff; }
+        .channel-icon { font-size: 16px; }
+        
+        /* ОСНОВНОЙ ЧАТ */
+        .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg); position: relative; }
+        .chat-header { padding: 12px 20px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        .chat-header-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; }
+        .chat-header-info { flex: 1; }
+        .chat-header-name { font-size: 16px; font-weight: bold; }
+        .chat-header-status { font-size: 13px; color: var(--green); }
+        .chat-header-actions { display: flex; gap: 8px; }
+        
+        /* СООБЩЕНИЯ И ОБОИ */
+        .messages-container { flex: 1; overflow-y: auto; padding: 20px; background: linear-gradient(180deg, var(--bg) 0%, var(--bg-tertiary) 100%); }
+        .message { display: flex; margin-bottom: 12px; align-items: flex-end; gap: 8px; animation: messageIn 0.3s ease; }
+        @keyframes messageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message.sent { justify-content: flex-end; }
+        .message.received { justify-content: flex-start; }
+        .message-bubble { max-width: 65%; padding: 10px 15px; border-radius: 15px; position: relative; }
+        .message.sent .message-bubble { background: var(--bubble-sent); color: #fff; border-bottom-right-radius: 5px; }
+        .message.received .message-bubble { background: var(--bubble-received); color: var(--text); border-bottom-left-radius: 5px; }
+        .message-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; }
+        .message-time { font-size: 11px; opacity: 0.7; margin-top: 4px; display: flex; justify-content: flex-end; }
+        .message-text { word-wrap: break-word; }
+        
+        /* РЕАКЦИИ */
+        .reactions { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+        .reaction-btn { background: var(--bg-tertiary); border: none; color: var(--text); font-size: 14px; padding: 4px 8px; border-radius: 12px; cursor: pointer; }
+        .reaction-btn:hover { background: var(--accent); color: #fff; }
+        
+        /* ПОЛЕ ВВОДА */
+        .input-area { padding: 15px 20px; background: var(--bg-secondary); border-top: 1px solid var(--border); }
+        .input-wrapper { display: flex; align-items: center; background: var(--bg-tertiary); border-radius: 25px; padding: 5px 10px; gap: 10px; }
+        .input-wrapper input { flex: 1; padding: 10px; background: transparent; border: none; color: var(--text); font-size: 15px; outline: none; }
+        .send-btn { width: 45px; height: 45px; border-radius: 50%; background: var(--accent); border: none; color: #fff; cursor: pointer; font-size: 18px; transition: 0.2s; }
+        .send-btn:hover { transform: scale(1.1); background: var(--accent-hover); }
+        
+        /* ПАНЕЛЬ УЧАСТНИКОВ */
+        .members-panel { width: 240px; background: var(--bg-secondary); border-left: 1px solid var(--border); flex-shrink: 0; overflow-y: auto; }
+        .members-title { padding: 15px; font-size: 14px; font-weight: bold; color: var(--text-secondary); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        .member-item { padding: 10px 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s; }
+        .member-item:hover { background: var(--bg-hover); }
+        .member-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; }
+        .member-name { font-size: 14px; }
+        .role-badge { font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: bold; margin-left: 5px; }
+        .role-admin { background: var(--red); color: #fff; }
+        .role-moderator { background: var(--yellow); color: #000; }
+        .role-user { background: var(--text-secondary); color: #fff; }
+        
+        /* НАСТРОЙКИ */
+        .settings-panel { position: fixed; top: 0; right: -420px; width: 420px; height: 100vh; background: var(--bg-secondary); z-index: 1000; transition: right 0.3s ease; box-shadow: -5px 0 20px rgba(0,0,0,0.3); overflow-y: auto; }
+        .settings-panel.active { right: 0; }
+        .settings-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .settings-title { font-size: 20px; font-weight: bold; }
+        .settings-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text); }
+        .settings-section { padding: 20px; border-bottom: 1px solid var(--border); }
+        .settings-section-title { font-size: 14px; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 15px; }
+        .settings-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--bg-tertiary); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+        .settings-item:hover { background: var(--bg-hover); }
+        .settings-item-left { display: flex; align-items: center; gap: 12px; }
+        .settings-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; cursor: pointer; }
+        .settings-toggle { width: 48px; height: 26px; background: var(--bg-tertiary); border-radius: 15px; position: relative; cursor: pointer; }
+        .settings-toggle.active { background: var(--green); }
+        .settings-toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: 0.3s; }
+        .settings-toggle.active::after { transform: translateX(22px); }
+        
+        /* КОНТЕКСТНОЕ МЕНЮ */
+        .context-menu { position: fixed; background: var(--bg-secondary); border-radius: 12px; padding: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); z-index: 2000; display: none; min-width: 200px; }
+        .context-menu.active { display: block; }
+        .context-item { padding: 12px 15px; cursor: pointer; border-radius: 8px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+        .context-item:hover { background: var(--bg-tertiary); }
+        .context-item.danger { color: var(--red); }
+        
+        /* МОДАЛЬНЫЕ ОКНА */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3000; justify-content: center; align-items: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: var(--bg-secondary); border-radius: 15px; padding: 30px; width: 400px; max-height: 80vh; overflow-y: auto; }
+        .modal-title { font-size: 20px; font-weight: bold; margin-bottom: 20px; }
+        .modal-input { width: 100%; padding: 12px; background: var(--bg-tertiary); border: 2px solid var(--accent); border-radius: 10px; color: var(--text); margin-bottom: 15px; font-size: 14px; outline: none; }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .modal-btn { padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .modal-btn.cancel { background: var(--bg-tertiary); color: var(--text); }
+        .modal-btn.confirm { background: var(--accent); color: #fff; }
+        .modal-btn.danger { background: var(--red); color: #fff; }
+        
+        /* ПОДДЕРЖКА */
+        .support-chat { position: fixed; bottom: 20px; right: 20px; width: 400px; height: 550px; background: var(--bg-secondary); border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); z-index: 1500; display: none; flex-direction: column; overflow: hidden; }
+        .support-chat.active { display: flex; }
+        .support-header { padding: 15px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: space-between; }
+        .support-header-title { font-size: 16px; font-weight: bold; }
+        .support-header-close { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+        .support-messages { flex: 1; overflow-y: auto; padding: 15px; }
+        .support-input { padding: 15px; border-top: 1px solid var(--border); }
+        .support-input input { width: 100%; padding: 12px; background: var(--bg-tertiary); border: none; border-radius: 20px; color: var(--text); font-size: 14px; outline: none; }
+        
+        /* ЭМОДЗИ */
+        .emoji-panel { position: fixed; bottom: 100px; right: 20px; width: 320px; background: var(--bg-secondary); border-radius: 15px; padding: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: none; z-index: 1600; }
+        .emoji-panel.active { display: block; }
+        .emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+        .emoji-item { background: none; border: none; font-size: 24px; cursor: pointer; padding: 5px; border-radius: 8px; }
+        .emoji-item:hover { background: var(--bg-tertiary); }
+        
+        /* ТОСТЫ */
+        .toast { position: fixed; top: 20px; right: 20px; background: var(--accent); color: #fff; padding: 15px 25px; border-radius: 10px; font-size: 14px; font-weight: 500; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 9999; animation: slideIn 0.3s ease; }
+        
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 3px; }
+    </style>
+</head>
+<body class="theme-dark">
+
+<!-- ЭКРАН ВХОДА -->
+<div class="login-screen" id="loginScreen">
+    <div class="login-card">
+        <div class="login-logo"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></div>
+        <div class="login-title">Discord + Messenger ULTRA Pro</div>
+        <div class="login-subtitle">Сервера, роли, поддержка, ЛС, Premium</div>
+        
+        <div class="login-tabs">
+            <button class="login-tab active" onclick="switchLoginTab('register')">Регистрация</button>
+            <button class="login-tab" onclick="switchLoginTab('login')">Вход</button>
+        </div>
+        
+        <div class="login-form active" id="registerForm">
+            <div class="form-group">
+                <label class="form-label">Имя пользователя</label>
+                <input type="text" class="form-input" id="regNameInput" placeholder="Ваш ник (например, Rexy)">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="regEmailInput" placeholder="example@mail.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Пароль</label>
+                <input type="password" class="form-input" id="regPasswordInput" placeholder="Минимум 6 символов">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Номер телефона</label>
+                <input type="tel" class="form-input" id="regPhoneInput" placeholder="+7 (900) 123-45-67">
+            </div>
+            <button class="login-button" onclick="registerUser()">Создать аккаунт</button>
+        </div>
+        
+        <div class="login-form" id="loginForm">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="loginEmailInput" placeholder="example@mail.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Пароль</label>
+                <input type="password" class="form-input" id="loginPasswordInput" placeholder="Введите пароль">
+            </div>
+            <button class="login-button" onclick="loginUser()">Войти</button>
+        </div>
+        
+        <div class="login-error" id="loginError"></div>
+    </div>
+</div>
+
+<!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+<div class="app" id="mainApp">
+    <div class="server-sidebar" id="serverSidebar">
+        <div class="server-icon active" onclick="switchToDM()">💬</div>
+        <div class="add-server-btn" onclick="showCreateServerModal()">+</div>
+    </div>
+    
+    <div class="channel-sidebar">
+        <div class="channel-header">
+            <span class="channel-header-title" id="channelHeaderTitle">Личные сообщения</span>
+            <div class="channel-header-actions">
+                <button class="icon-btn" onclick="showSearchModal()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                </button>
+                <button class="icon-btn" onclick="showSettings()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-.97l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.37-.29-.59-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.08-.47 0-.59.22l-2 3.46c-.13.22-.07.47.12.64l2.11 1.65c-.04.32-.07.65-.07.97s.03.66.07.97l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.37.29.59.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.08.47 0 .59-.22l2-3.46c.12-.22.07-.47-.12-.64l-2.11-1.65z"/></svg>
+                </button>
+                <button class="icon-btn" onclick="logout()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="channel-list" id="channelList"></div>
+        <div class="channel-list" style="border-top:1px solid var(--border);" id="dmList"></div>
+    </div>
+    
+    <div class="chat-area" id="chatArea">
+        <div class="chat-header" id="chatHeader" style="display:none;">
+            <div class="chat-header-avatar" id="chatHeaderAvatar"></div>
+            <div class="chat-header-info">
+                <div class="chat-header-name" id="chatHeaderName"></div>
+                <div class="chat-header-status" id="chatHeaderStatus"></div>
+            </div>
+            <div class="chat-header-actions">
+                <button class="icon-btn" onclick="openProfile()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                </button>
+                <button class="icon-btn" onclick="showSettings()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+                </button>
+            </div>
+        </div>
+        <div id="noChatSelected" style="display:flex;flex:1;align-items:center;justify-content:center;">
+            <div>
+                <div style="font-size:60px;margin-bottom:20px;text-align:center;">💬</div>
+                <div style="font-size:20px;font-weight:bold;text-align:center;">Выберите чат</div>
+            </div>
+        </div>
+        <div class="messages-container" id="messagesContainer"></div>
+        <div class="input-area" id="inputArea">
+            <div class="input-wrapper">
+                <button class="icon-btn" onclick="toggleEmojiPanel()">😊</button>
+                <input type="text" id="messageInput" placeholder="Сообщение..." onkeypress="handleEnter(event)">
+                <button class="send-btn" onclick="sendMessage()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="members-panel" id="membersPanel">
+        <div class="members-title">Участники — <span id="memberCount">0</span></div>
+        <div id="membersList"></div>
+    </div>
+</div>
+
+<!-- ПРОФИЛЬ -->
+<div class="settings-panel" id="profilePanel">
+    <div class="settings-header">
+        <span>Профиль</span>
+        <button class="settings-close" onclick="closeProfile()">✕</button>
+    </div>
+    <div style="text-align:center;padding:20px;">
+        <div class="settings-avatar" id="profileAvatar" onclick="uploadAvatar()">?</div>
+        <div style="font-size:20px;font-weight:bold;margin-top:10px;" id="profileName"></div>
+        <div style="font-size:14px;color:var(--text-secondary);" id="profileBio"></div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:5px;" id="profileRole"></div>
+        <div style="font-size:12px;color:var(--green);margin-top:5px;" id="profileStatus"></div>
+        <button class="modal-btn confirm" style="margin-top:15px;" onclick="showEditProfileModal()">Редактировать</button>
+        <button class="modal-btn confirm" style="margin-top:10px;" onclick="startChatFromProfile()">💬 Начать чат</button>
+        <button class="modal-btn confirm" style="margin-top:10px;" onclick="addFriend()">➕ Добавить в друзья</button>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Информация</div>
+        <div style="padding:10px;background:var(--bg-tertiary);border-radius:10px;margin-bottom:10px;">
+            <div style="font-size:14px;margin-bottom:5px;">📧 Email: <b id="profileEmail"></b></div>
+            <div style="font-size:14px;margin-bottom:5px;">📱 Телефон: <b id="profilePhone"></b></div>
+            <div style="font-size:14px;">👤 ID: <b id="profileId"></b></div>
+        </div>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Права</div>
+        <div id="profilePermissions"></div>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Действия</div>
+        <button class="modal-btn danger" style="width:100%;margin-bottom:10px;" onclick="kickUser()">🔨 Кикнуть</button>
+        <button class="modal-btn danger" style="width:100%;" onclick="banUser()">🚫 Забанить</button>
+        <button class="modal-btn confirm" style="width:100%;margin-bottom:10px;background:var(--green);" onclick="unbanUser()">✅ Разбанить</button>
+        <button class="modal-btn confirm" style="width:100%;margin-bottom:10px;background:var(--yellow);color:#000;" onclick="changeRole()">🔁 Сменить роль</button>
+    </div>
+</div>
+
+<!-- НАСТРОЙКИ -->
+<div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+        <span>Настройки</span>
+        <button class="settings-close" onclick="showSettings()">✕</button>
+    </div>
+    <div class="settings-section" style="text-align:center;">
+        <div class="settings-avatar" id="settingsAvatar" onclick="uploadAvatar()">?</div>
+        <div style="font-size:20px;font-weight:bold;margin-top:10px;" id="settingsName"></div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:5px;" id="settingsId"></div>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Тема</div>
+        <div class="settings-item" onclick="changeTheme('dark')">
+            <div class="settings-item-left">🌙 Тёмная</div>
+            <div class="settings-toggle active" id="darkToggle"></div>
+        </div>
+        <div class="settings-item" onclick="changeTheme('light')">
+            <div class="settings-item-left">☀️ Светлая</div>
+            <div class="settings-toggle" id="lightToggle"></div>
+        </div>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Кастомизация</div>
+        <div class="settings-item">
+            <div class="settings-item-left">🎨 Цвет акцента</div>
+            <input type="color" id="accentColor" style="width:40px;height:30px;border:none;background:none;" onchange="setAccentColor(this.value)">
+        </div>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Уведомления</div>
+        <div class="settings-item" onclick="toggleNotifications()">
+            <div class="settings-item-left">🔔 Уведомления</div>
+            <div class="settings-toggle active" id="notificationsToggle"></div>
+        </div>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Поддержка</div>
+        <button class="modal-btn confirm" style="width:100%;" onclick="openSupport()">🎧 Открыть поддержку</button>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Сообщить о багах</div>
+        <button class="modal-btn confirm" style="width:100%;background:var(--yellow);color:#000;" onclick="showBugReportModal()">🐛 Сообщить о баге</button>
+    </div>
+    <div class="settings-section">
+        <div class="settings-section-title">Премиум</div>
+        <button class="modal-btn confirm" style="width:100%;" onclick="showPremium()">💎 Купить Premium</button>
+    </div>
+</div>
+
+<!-- КОНТЕКСТНОЕ МЕНЮ -->
+<div class="context-menu" id="contextMenu">
+    <div class="context-item" onclick="replyToMessage()">↩️ Ответить</div>
+    <div class="context-item" onclick="copyMessage()">📋 Копировать</div>
+    <div class="context-item danger" onclick="deleteMessage()">🗑️ Удалить</div>
+</div>
+
+<!-- МОДАЛЬНЫЕ ОКНА -->
+<div class="modal" id="createServerModal">
+    <div class="modal-content">
+        <div class="modal-title">Создать сервер</div>
+        <input type="text" class="modal-input" id="serverNameInput" placeholder="Название сервера">
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('createServerModal')">Отмена</button>
+            <button class="modal-btn confirm" onclick="createServer()">Создать</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="searchModal">
+    <div class="modal-content">
+        <div class="modal-title">Найти пользователя</div>
+        <input type="text" class="modal-input" id="searchInput" placeholder="Введите имя или телефон">
+        <button class="modal-btn confirm" style="width:100%;" onclick="performSearch()">Найти</button>
+    </div>
+</div>
+
+<div class="modal" id="bugReportModal">
+    <div class="modal-content">
+        <div class="modal-title">🐛 Сообщить о баге</div>
+        <textarea class="modal-input" id="bugDescription" placeholder="Опишите баг..."></textarea>
+        <input type="file" id="bugScreenshot" accept="image/*" class="modal-input">
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('bugReportModal')">Отмена</button>
+            <button class="modal-btn confirm" onclick="sendBugReport()">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="editProfileModal">
+    <div class="modal-content">
+        <div class="modal-title">Редактировать профиль</div>
+        <input type="text" class="modal-input" id="editNameInput" placeholder="Имя">
+        <input type="text" class="modal-input" id="editBioInput" placeholder="О себе">
+        <select class="modal-input" id="editStatusInput">
+            <option value="online">🟢 В сети</option>
+            <option value="idle">🌙 Не беспокоить</option>
+            <option value="dnd">⛔ Занят</option>
+            <option value="offline">⚪ Не в сети</option>
+        </select>
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('editProfileModal')">Отмена</button>
+            <button class="modal-btn confirm" onclick="saveProfile()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="premiumModal">
+    <div class="modal-content">
+        <div class="modal-title">💎 Premium</div>
+        <div id="premiumContent"></div>
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('premiumModal')">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="banModal">
+    <div class="modal-content">
+        <div class="modal-title">Забанить пользователя?</div>
+        <p style="color:var(--text-secondary);margin-bottom:20px;">Пользователь больше не сможет зайти на сервер.</p>
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('banModal')">Отмена</button>
+            <button class="modal-btn danger" onclick="confirmBan()">Забанить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="unbanModal">
+    <div class="modal-content">
+        <div class="modal-title">Разбанить пользователя?</div>
+        <p style="color:var(--text-secondary);margin-bottom:20px;">Пользователь снова сможет зайти на сервер.</p>
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('unbanModal')">Отмена</button>
+            <button class="modal-btn confirm" style="background:var(--green);" onclick="confirmUnban()">Разбанить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="changeRoleModal">
+    <div class="modal-content">
+        <div class="modal-title">Сменить роль</div>
+        <select class="modal-input" id="roleSelect">
+            <option value="admin">Администратор</option>
+            <option value="moderator">Модератор</option>
+            <option value="user">Пользователь</option>
+        </select>
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="closeModal('changeRoleModal')">Отмена</button>
+            <button class="modal-btn confirm" onclick="confirmChangeRole()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- ПОДДЕРЖКА -->
+<div class="support-chat" id="supportChat">
+    <div class="support-header">
+        <span>🎧 Поддержка</span>
+        <button class="support-header-close" onclick="closeSupport()">✕</button>
+    </div>
+    <div class="support-messages" id="supportMessages"></div>
+    <div class="support-input">
+        <input type="text" id="supportInput" placeholder="Опишите вашу проблему..." onkeypress="handleSupportEnter(event)">
+    </div>
+</div>
+
+<!-- ЭМОДЗИ -->
+<div class="emoji-panel" id="emojiPanel">
+    <div class="emoji-grid" id="emojiGrid"></div>
+</div>
+
+<script>
+    // ===== FIREBASE =====
+  const firebaseConfig = {
+  apiKey: "AIzaSyAVuIcjAmFG_gTv1ibYQtY580iROMDkHOk",
+  authDomain: "mymessenger-30951.firebaseapp.com",
+  databaseURL: "https://mymessenger-30951-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "mymessenger-30951",
+  storageBucket: "mymessenger-30951.firebasestorage.app",
+  messagingSenderId: "90772200967",
+  appId: "1:90772200967:web:ac62d7120effe4c40054a2"
+};
+    
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
+    const storage = firebase.storage();
+
+    // ===== АДМИНЫ И МОДЕРАТОРЫ =====
+    const ADMIN_EMAILS = ['blestyshca254@gmail.com'];
+    const MODERATOR_EMAILS = ['romkirich1212@gmail.com'];
+    
+    // ===== ДАННЫЕ ДЛЯ ОПЛАТЫ =====
+    const CARD_NUMBER = "2202 2092 4055 4310"; // ТВОЯ КАРТА
+    const CARD_HOLDER = "Vorobev Kirill"; // ТВОЁ ФИО
+    const ADMIN_TELEGRAM = "@V_exa"; // ТВОЙ ТЕЛЕГРАМ
+
+    // ===== СОСТОЯНИЕ =====
+    let state = {
+        currentUser: null,
+        currentServer: null,
+        currentChannel: null,
+        activeChat: null,
+        allUsers: {},
+        friends: {},
+        userChats: {},
+        groupChats: {},
+        bannedUsers: {},
+        roles: {},
+        settings: { theme: 'dark', notifications: true, accentColor: '#3498db', fontSize: '15px', fontFamily: 'Segoe UI', chatBg: 'default' },
+        supportOpen: false,
+        selectedMessage: null,
+        replyTo: null,
+        emojiOpen: false,
+        logs: []
+    };
+    
+    // ===== ЭМОДЗИ =====
+    const EMOJIS = ['😀','😂','🤣','😊','😍','🤔','👍','👎','👏','🙏','💪','🤝','❤️','💔','💯','🔥','✨','🎉','😎','🥳','😢','😡','🤯','🥺','🍕','🍔','☕','🎮','⚽','🏆'];
+    
+    // ===== ФУНКЦИИ ВХОДА =====
+    function switchLoginTab(tab) {
+        document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.login-form').forEach(f => f.classList.remove('active'));
+        if (tab === 'register') {
+            document.querySelectorAll('.login-tab')[0].classList.add('active');
+            document.getElementById('registerForm').classList.add('active');
+        } else {
+            document.querySelectorAll('.login-tab')[1].classList.add('active');
+            document.getElementById('loginForm').classList.add('active');
+        }
+    }
+    
+    function showError(msg) {
+        document.getElementById('loginError').textContent = msg;
+        document.getElementById('loginError').style.display = 'block';
+    }
+    
+    async function registerUser() {
+        const email = document.getElementById('regEmailInput').value.trim();
+        const password = document.getElementById('regPasswordInput').value.trim();
+        const name = document.getElementById('regNameInput').value.trim();
+        const phone = document.getElementById('regPhoneInput').value.trim();
+        
+        if (!email || !password || !name) { showError('Заполните все поля'); return; }
+        if (password.length < 6) { showError('Пароль минимум 6 символов'); return; }
+        
+        try {
+            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+            const userId = 'user_' + userCredential.user.uid;
+            
+            // ГЕНЕРАЦИЯ 6-ЗНАЧНОГО ID
+            const randomId = Math.floor(100000 + Math.random() * 900000).toString();
+            
+            const role = ADMIN_EMAILS.includes(email.toLowerCase()) ? 'admin' : MODERATOR_EMAILS.includes(email.toLowerCase()) ? 'moderator' : 'user';
+            
+            const user = {
+                id: randomId,
+                originalId: userId,
+                name: name,
+                email: email,
+                phone: phone,
+                role: role,
+                avatar: '',
+                bio: '',
+                status: 'online',
+                coins: 0,
+                premium: false,
+                premiumUntil: null,
+                online: true,
+                createdAt: Date.now()
+            };
+            
+            await database.ref('users/' + userId).set(user);
+            state.currentUser = user;
+            localStorage.setItem('messengerSession', userId);
+            
+            window.addEventListener('beforeunload', () => {
+                database.ref('users/' + userId).update({ online: false });
+            });
+            
+            enterApp();
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+    
+    async function loginUser() {
+        const email = document.getElementById('loginEmailInput').value.trim();
+        const password = document.getElementById('loginPasswordInput').value.trim();
+        
+        if (!email || !password) { showError('Заполните все поля'); return; }
+        
+        try {
+            const userCredential = await auth.signInWithEmailAndPassword(email, password);
+            const userId = 'user_' + userCredential.user.uid;
+            
+            const snapshot = await database.ref('users/' + userId).once('value');
+            const user = snapshot.val();
+            
+            if (user) {
+                const correctRole = ADMIN_EMAILS.includes(email.toLowerCase()) ? 'admin' : MODERATOR_EMAILS.includes(email.toLowerCase()) ? 'moderator' : 'user';
+                user.role = correctRole;
+                await database.ref('users/' + userId).update({ role: correctRole, online: true });
+                
+                state.currentUser = user;
+                localStorage.setItem('messengerSession', userId);
+                enterApp();
+            } else {
+                showError('Пользователь не найден');
+            }
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+    
+    function enterApp() {
+        // Проверка на бан
+        if (state.currentUser.banned) {
+            showToast('Вы забанены!', 'error');
+            logout();
+            return;
+        }
+        
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').classList.add('active');
+        
+        document.getElementById('settingsName').textContent = state.currentUser.name;
+        document.getElementById('settingsId').textContent = '#ID: ' + (state.currentUser.id || 'Нет');
+        document.getElementById('settingsAvatar').textContent = state.currentUser.name[0].toUpperCase();
+        document.getElementById('settingsAvatar').style.background = state.currentUser.avatar ? `url(${state.currentUser.avatar}) center/cover` : '#3498db';
+        
+        loadSettings();
+        loadAllUsers();
+        loadFriends();
+        loadServers();
+        loadDMs();
+        loadSupportMessages();
+        loadLogs();
+        
+        // Если админ - выдаём Premium автоматически
+        if (state.currentUser.email === 'blestyshca254@gmail.com') {
+            database.ref('users/' + state.currentUser.id).update({ premium: true, premiumUntil: Date.now() + 365 * 24 * 60 * 60 * 1000 });
+            state.currentUser.premium = true;
+        }
+        
+        autoCreateServer();
+    }
+    
+    // ===== АВТО-СОЗДАНИЕ СЕРВЕРА =====
+    function autoCreateServer() {
+        database.ref('users/' + state.currentUser.originalId + '/servers').once('value')
+            .then(snapshot => {
+                if (!snapshot.exists()) {
+                    createServer('Мой сервер');
+                }
+            });
+    }
+    
+    // ===== НАСТРОЙКИ =====
+    function loadSettings() {
+        const saved = localStorage.getItem('messengerSettings');
+        if (saved) {
+            state.settings = JSON.parse(saved);
+            document.body.className = 'theme-' + state.settings.theme;
+            document.documentElement.style.setProperty('--accent', state.settings.accentColor);
+            document.documentElement.style.setProperty('--font-size', state.settings.fontSize);
+            document.documentElement.style.setProperty('--font-family', state.settings.fontFamily);
+            document.getElementById('notificationsToggle').classList.toggle('active', state.settings.notifications);
+            document.getElementById('accentColor').value = state.settings.accentColor;
+        }
+    }
+    
+    function saveSettings() {
+        localStorage.setItem('messengerSettings', JSON.stringify(state.settings));
+    }
+    
+    function showSettings() {
+        document.getElementById('settingsPanel').classList.toggle('active');
+        document.getElementById('settingsName').textContent = state.currentUser.name;
+        document.getElementById('settingsId').textContent = '#ID: ' + (state.currentUser.id || 'Нет');
+    }
+    
+    function changeTheme(theme) {
+        state.settings.theme = theme;
+        document.body.className = 'theme-' + theme;
+        saveSettings();
+        showToast('Тема изменена: ' + theme);
+    }
+    
+    function setAccentColor(color) {
+        state.settings.accentColor = color;
+        document.documentElement.style.setProperty('--accent', color);
+        saveSettings();
+    }
+    
+    function toggleNotifications() {
+        state.settings.notifications = !state.settings.notifications;
+        document.getElementById('notificationsToggle').classList.toggle('active');
+        saveSettings();
+        showToast('Уведомления: ' + (state.settings.notifications ? 'вкл' : 'выкл'));
+    }
+    
+    // ===== АВАТАРКА =====
+    function uploadAvatar() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const avatarUrl = event.target.result;
+                database.ref('users/' + state.currentUser.originalId).update({ avatar: avatarUrl });
+                state.currentUser.avatar = avatarUrl;
+                document.getElementById('settingsAvatar').style.background = `url(${avatarUrl}) center/cover`;
+                document.getElementById('profileAvatar').style.background = `url(${avatarUrl}) center/cover`;
+                showToast('Аватар обновлен!');
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    }
+    
+    // ===== ЗАГРУЗКА ВСЕХ ПОЛЬЗОВАТЕЛЕЙ =====
+    function loadAllUsers() {
+        database.ref('users').on('value', (snapshot) => {
+            state.allUsers = snapshot.val() || {};
+            document.getElementById('memberCount').textContent = Object.keys(state.allUsers).length;
+            loadMembersList();
+        });
+    }
+    
+    // ===== СПИСОК УЧАСТНИКОВ =====
+    function loadMembersList() {
+        const list = document.getElementById('membersList');
+        list.innerHTML = '';
+        
+        Object.values(state.allUsers).forEach(user => {
+            const memberDiv = document.createElement('div');
+            memberDiv.className = 'member-item';
+            memberDiv.onclick = () => openProfile(user.originalId);
+            
+            const username = user.name || 'Без имени';
+            const userStatus = user.status || 'online';
+            const userPremium = user.premium ? '👑 ' : '';
+            
+            let roleBadge = '';
+            if (user.role === 'admin') roleBadge = '<span class="role-badge role-admin">ADMIN</span>';
+            else if (user.role === 'moderator') roleBadge = '<span class="role-badge role-moderator">MOD</span>';
+            
+            memberDiv.innerHTML = `
+                <div class="member-avatar" style="background:${user.avatar ? `url(${user.avatar}) center/cover` : '#3498db'}">${user.avatar ? '' : username[0].toUpperCase()}</div>
+                <div class="member-name">${userPremium}${username} ${roleBadge}</div>
+                <div class="status-${userStatus}">●</div>
+            `;
+            list.appendChild(memberDiv);
+        });
+    }
+    
+    // ===== ДРУЗЬЯ =====
+    function loadFriends() {
+        database.ref('users/' + state.currentUser.originalId + '/friends').on('value', (snapshot) => {
+            state.friends = snapshot.val() || {};
+            loadDMs();
+        });
+    }
+    
+    function addFriend() {
+        if (!state.activeChat) return;
+        const friendId = state.activeChat;
+        if (!state.friends[friendId]) {
+            database.ref('users/' + state.currentUser.originalId + '/friends/' + friendId).set(true);
+            database.ref('users/' + friendId + '/friends/' + state.currentUser.originalId).set(true);
+            showToast('Друг добавлен!');
+        } else {
+            showToast('Этот пользователь уже в друзьях!', 'error');
+        }
+    }
+    
+    // ===== СЕРВЕРА =====
+    function loadServers() {
+        const sidebar = document.getElementById('serverSidebar');
+        const toRemove = sidebar.querySelectorAll('.server-icon:not(:first-child), .add-server-btn');
+        toRemove.forEach(el => el.remove());
+        
+        database.ref('users/' + state.currentUser.originalId + '/servers').once('value')
+            .then(snapshot => {
+                const servers = snapshot.val();
+                if (servers) {
+                    Object.keys(servers).forEach(serverId => {
+                        database.ref('servers/' + serverId).once('value')
+                            .then(serverSnap => {
+                                const server = serverSnap.val();
+                                if (server) {
+                                    const icon = document.createElement('div');
+                                    icon.className = 'server-icon' + (state.currentServer === serverId ? ' active' : '');
+                                    icon.textContent = server.name[0].toUpperCase();
+                                    icon.onclick = () => selectServer(serverId);
+                                    
+                                    const addBtn = sidebar.querySelector('.add-server-btn');
+                                    sidebar.insertBefore(icon, addBtn);
+                                }
+                            });
+                    });
+                }
+            });
+    }
+    
+    function selectServer(serverId) {
+        state.currentServer = serverId;
+        document.querySelectorAll('.server-sidebar .server-icon').forEach(icon => icon.classList.remove('active'));
+        document.querySelector(`.server-sidebar .server-icon:nth-child(2)`).classList.add('active');
+        
+        database.ref('servers/' + serverId).once('value')
+            .then(snapshot => {
+                const server = snapshot.val();
+                if (server) {
+                    document.getElementById('channelHeaderTitle').textContent = server.name;
+                    loadChannels(serverId);
+                    loadRoles(serverId);
+                    checkPermissions();
+                }
+            });
+    }
+    
+    function switchToDM() {
+        state.currentServer = null;
+        state.currentChannel = null;
+        document.querySelectorAll('.server-sidebar .server-icon').forEach(icon => icon.classList.remove('active'));
+        document.querySelector('.server-sidebar .server-icon').classList.add('active');
+        document.getElementById('channelHeaderTitle').textContent = 'Личные сообщения';
+        document.getElementById('channelList').innerHTML = '';
+        loadDMs();
+    }
+    
+    function showCreateServerModal() {
+        document.getElementById('createServerModal').classList.add('show');
+    }
+    
+    function createServer(serverName) {
+        const name = serverName || document.getElementById('serverNameInput').value.trim();
+        if (!name) return;
+        
+        const serverRef = database.ref('servers').push();
+        const serverId = serverRef.key;
+        
+        serverRef.set({
+            name: name,
+            ownerId: state.currentUser.originalId,
+            createdAt: Date.now(),
+            members: { [state.currentUser.originalId]: true }
+        }).then(() => {
+            database.ref('users/' + state.currentUser.originalId + '/servers/' + serverId).set(true);
+            database.ref('servers/' + serverId + '/channels').push({ name: 'общий', type: 'text' });
+            database.ref('servers/' + serverId + '/channels').push({ name: 'игры', type: 'text' });
+            
+            const rolesRef = database.ref('servers/' + serverId + '/roles');
+            rolesRef.child('admin').set({ name: 'Админ', color: '#ff6b6b', permissions: { kick: true, ban: true, deleteMessages: true, manageChannels: true, manageRoles: true } });
+            rolesRef.child('moderator').set({ name: 'Модер', color: '#f0b232', permissions: { kick: true, ban: false, deleteMessages: true, manageChannels: false, manageRoles: false } });
+            rolesRef.child('user').set({ name: 'Юзер', color: '#708499', permissions: { kick: false, ban: false, deleteMessages: false, manageChannels: false, manageRoles: false } });
+            
+            closeModal('createServerModal');
+            document.getElementById('serverNameInput').value = '';
+            loadServers();
+            selectServer(serverId);
+        });
+    }
+    
+    // ===== КАНАЛЫ =====
+    function loadChannels(serverId) {
+        const channelList = document.getElementById('channelList');
+        channelList.innerHTML = '<div class="category-title">Текстовые каналы</div>';
+        
+        database.ref('servers/' + serverId + '/channels').once('value')
+            .then(snapshot => {
+                const channels = snapshot.val();
+                if (channels) {
+                    Object.keys(channels).forEach(channelId => {
+                        const channel = channels[channelId];
+                        const channelDiv = document.createElement('div');
+                        channelDiv.className = 'channel-item' + (state.currentChannel === channelId ? ' active' : '');
+                        channelDiv.innerHTML = `<span class="channel-icon">#</span> ${channel.name}`;
+                        channelDiv.onclick = () => selectChannel(channelId);
+                        channelList.appendChild(channelDiv);
+                    });
+                }
+            });
+    }
+    
+    function selectChannel(channelId) {
+        state.currentChannel = channelId;
+        document.querySelectorAll('.channel-item').forEach(ch => ch.classList.remove('active'));
+        
+        database.ref('servers/' + state.currentServer + '/channels/' + channelId).once('value')
+            .then(snapshot => {
+                const channel = snapshot.val();
+                if (channel) {
+                    document.getElementById('chatHeaderName').textContent = channel.name;
+                    document.getElementById('chatHeaderStatus').textContent = 'Канал';
+                    loadMessages();
+                }
+            });
+    }
+    
+    // ===== ПРАВА =====
+    function checkPermissions() {
+        const userRole = state.currentUser.role;
+        
+        database.ref('servers/' + state.currentServer + '/roles/' + userRole).once('value')
+            .then(snapshot => {
+                const role = snapshot.val();
+                if (role) {
+                    state.currentRolePermissions = role.permissions || {};
+                } else {
+                    state.currentRolePermissions = userRole === 'admin' ? { kick: true, ban: true, deleteMessages: true, manageChannels: true, manageRoles: true } : {};
+                }
+            });
+    }
+    
+    function hasPermission(permission) {
+        if (state.currentUser.email === 'blestyshca254@gmail.com') return true;
+        if (state.currentUser.role === 'admin') return true;
+        return state.currentRolePermissions && state.currentRolePermissions[permission];
+    }
+    
+    // ===== СООБЩЕНИЯ =====
+    function loadMessages() {
+        const container = document.getElementById('messagesContainer');
+        container.innerHTML = '';
+        
+        database.ref('servers/' + state.currentServer + '/channels/' + state.currentChannel + '/messages').orderByChild('timestamp').limitToLast(50)
+            .on('value', snapshot => {
+                container.innerHTML = '';
+                const messages = snapshot.val();
+                if (messages) {
+                    Object.values(messages).forEach(msg => {
+                        const isSent = msg.senderId === state.currentUser.originalId;
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${isSent ? 'sent' : 'received'}`;
+                        
+                        const user = state.allUsers[msg.senderId];
+                        const senderName = user ? user.name : 'Неизвестно';
+                        const senderAvatar = user && user.avatar ? user.avatar : '';
+                        
+                        messageDiv.innerHTML = `
+                            ${!isSent ? `<div class="message-avatar" style="background:${senderAvatar ? `url(${senderAvatar}) center/cover` : '#3498db'}">${senderAvatar ? '' : senderName[0]}</div>` : ''}
+                            <div class="message-bubble">
+                                ${!isSent ? `<div style="font-size:12px;font-weight:bold;margin-bottom:3px;">${senderName}</div>` : ''}
+                                <div class="message-text">${msg.text}</div>
+                                <div class="message-time">${msg.time}</div>
+                                <div class="reactions" id="reactions-${msg.id}"></div>
+                            </div>
+                        `;
+                        
+                        container.appendChild(messageDiv);
+                        loadReactions(msg.id);
+                    });
+                }
+                container.scrollTop = container.scrollHeight;
+            });
+    }
+    
+    function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        
+        if (!text) return;
+        
+        const chatRef = state.currentServer ? 
+            database.ref('servers/' + state.currentServer + '/channels/' + state.currentChannel + '/messages') :
+            database.ref('dms/' + getChatId(state.currentUser.originalId, state.activeChat));
+        
+        const msgRef = chatRef.push();
+        msgRef.set({
+            text: text,
+            senderId: state.currentUser.originalId,
+            senderName: state.currentUser.name,
+            timestamp: Date.now(),
+            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        });
+        
+        input.value = '';
+        input.focus();
+    }
+    
+    function handleEnter(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+    
+    // ===== РЕАКЦИИ =====
+    function addReaction(messageId, emoji) {
+        if (!state.activeChat && !state.currentServer) return;
+        const chatRef = state.currentServer ? 
+            `servers/${state.currentServer}/channels/${state.currentChannel}/messages` :
+            `dms/${getChatId(state.currentUser.originalId, state.activeChat)}`;
+        
+        const reactionRef = database.ref(`${chatRef}/${messageId}/reactions/${state.currentUser.originalId}`);
+        reactionRef.set(emoji);
+    }
+    
+    function loadReactions(messageId) {
+        const chatRef = state.currentServer ? 
+            `servers/${state.currentServer}/channels/${state.currentChannel}/messages` :
+            `dms/${getChatId(state.currentUser.originalId, state.activeChat)}`;
+        
+        database.ref(`${chatRef}/${messageId}/reactions`).on('value', (snapshot) => {
+            const reactions = snapshot.val() || {};
+            const reactionDiv = document.getElementById(`reactions-${messageId}`);
+            if (reactionDiv) {
+                const counts = {};
+                Object.values(reactions).forEach(emoji => {
+                    counts[emoji] = (counts[emoji] || 0) + 1;
+                });
+                reactionDiv.innerHTML = Object.entries(counts).map(([emoji, count]) => 
+                    `<button class="reaction-btn" onclick="addReaction('${messageId}', '${emoji}')">${emoji} ${count}</button>`
+                ).join('');
+            }
+        });
+    }
+    
+    // ===== ЛИЧНЫЕ СООБЩЕНИЯ =====
+    function loadDMs() {
+        const dmList = document.getElementById('dmList');
+        dmList.innerHTML = '<div class="category-title">Личные сообщения</div>';
+        
+        database.ref('user_chats/' + state.currentUser.originalId).on('value', snapshot => {
+            dmList.innerHTML = '<div class="category-title">Личные сообщения</div>';
+            const chats = snapshot.val();
+            if (chats) {
+                Object.values(chats).forEach(chat => {
+                    const user = state.allUsers[chat.userId];
+                    if (!user) return;
+                    
+                    const dmDiv = document.createElement('div');
+                    dmDiv.className = 'channel-item';
+                    dmDiv.innerHTML = `<span class="channel-icon">👤</span> ${user.name}`;
+                    dmDiv.onclick = () => openDM(chat.userId);
+                    dmList.appendChild(dmDiv);
+                });
+            }
+        });
+    }
+    
+    function openDM(userId) {
+        state.currentServer = null;
+        state.activeChat = userId;
+        
+        const user = state.allUsers[userId];
+        if (user) {
+            document.getElementById('chatHeaderName').textContent = user.name;
+            document.getElementById('chatHeaderStatus').textContent = user.online ? 'в сети' : 'не в сети';
+        }
+        
+        loadDMMessages(userId);
+    }
+    
+    function loadDMMessages(userId) {
+        const container = document.getElementById('messagesContainer');
+        container.innerHTML = '';
+        
+        const chatId = getChatId(state.currentUser.originalId, userId);
+        database.ref('dms/' + chatId).orderByChild('timestamp').limitToLast(50)
+            .on('value', snapshot => {
+                container.innerHTML = '';
+                const messages = snapshot.val();
+                if (messages) {
+                    Object.values(messages).forEach(msg => {
+                        const isSent = msg.senderId === state.currentUser.originalId;
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${isSent ? 'sent' : 'received'}`;
+                        messageDiv.innerHTML = `
+                            <div class="message-bubble">
+                                <div class="message-text">${msg.text}</div>
+                                <div class="message-time">${msg.time}</div>
+                                <div class="reactions" id="reactions-${msg.id}"></div>
+                            </div>
+                        `;
+                        container.appendChild(messageDiv);
+                        loadReactions(msg.id);
+                    });
+                }
+                container.scrollTop = container.scrollHeight;
+            });
+    }
+    
+    function getChatId(id1, id2) {
+        return id1 < id2 ? `${id1}_${id2}` : `${id2}_${id1}`;
+    }
+    
+    // ===== ПОИСК ПОЛЬЗОВАТЕЛЯ =====
+    function showSearchModal() {
+        document.getElementById('searchModal').classList.add('show');
+        document.getElementById('searchInput').value = '';
+    }
+    
+    function performSearch() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const users = Object.values(state.allUsers);
+        const found = users.find(user => 
+            (user.name && user.name.toLowerCase().includes(query)) || 
+            (user.phone && user.phone.includes(query)) ||
+            (user.id && user.id.toLowerCase().includes(query))
+        );
+        
+        if (found) {
+            openDM(found.originalId);
+            closeModal('searchModal');
+        } else {
+            showToast('Пользователь не найден!', 'error');
+        }
+    }
+    
+    // ===== ПРОФИЛЬ =====
+    function openProfile(userId) {
+        const user = state.allUsers[userId];
+        if (!user) return;
+        
+        state.activeChat = userId;
+        
+        document.getElementById('profilePanel').classList.add('active');
+        document.getElementById('profileName').textContent = user.name || 'Без имени';
+        document.getElementById('profileBio').textContent = user.bio || 'Без описания';
+        document.getElementById('profileAvatar').textContent = user.avatar ? '' : (user.name || 'Б')[0];
+        document.getElementById('profileAvatar').style.background = user.avatar ? `url(${user.avatar}) center/cover` : '#3498db';
+        document.getElementById('profileEmail').textContent = user.email || 'Нет';
+        document.getElementById('profilePhone').textContent = user.phone || 'Нет';
+        document.getElementById('profileId').textContent = '#ID: ' + (user.id || 'Нет');
+        document.getElementById('profileStatus').textContent = user.status || 'online';
+        
+        let roleText = 'Пользователь';
+        if (user.role === 'admin') roleText = 'Администратор';
+        else if (user.role === 'moderator') roleText = 'Модератор';
+        document.getElementById('profileRole').textContent = 'Роль: ' + roleText;
+        
+        const canKick = hasPermission('kick');
+        const canBan = hasPermission('ban');
+        
+        document.querySelector('#profilePanel .modal-btn.danger').style.display = canKick ? 'block' : 'none';
+        document.querySelectorAll('#profilePanel .modal-btn.danger')[1].style.display = canBan ? 'block' : 'none';
+    }
+    
+    function closeProfile() {
+        document.getElementById('profilePanel').classList.remove('active');
+    }
+    
+    function startChatFromProfile() {
+        if (state.activeChat) {
+            openDM(state.activeChat);
+            closeProfile();
+        }
+    }
+    
+    function showEditProfileModal() {
+        document.getElementById('editNameInput').value = state.currentUser.name;
+        document.getElementById('editBioInput').value = state.currentUser.bio || '';
+        document.getElementById('editStatusInput').value = state.currentUser.status || 'online';
+        document.getElementById('editProfileModal').classList.add('show');
+    }
+    
+    function saveProfile() {
+        const name = document.getElementById('editNameInput').value.trim();
+        const bio = document.getElementById('editBioInput').value.trim();
+        const status = document.getElementById('editStatusInput').value;
+        
+        if (!name) return;
+        
+        database.ref('users/' + state.currentUser.originalId).update({ name: name, bio: bio, status: status });
+        state.currentUser.name = name;
+        state.currentUser.bio = bio;
+        state.currentUser.status = status;
+        
+        document.getElementById('settingsName').textContent = name;
+        document.getElementById('settingsAvatar').textContent = name[0];
+        
+        closeModal('editProfileModal');
+        closeProfile();
+        showToast('Профиль обновлен!');
+    }
+    
+    // ===== КИК И БАН =====
+    function kickUser() {
+        if (!state.activeChat) return;
+        
+        const targetUserId = state.activeChat;
+        if (!targetUserId) return;
+        
+        if (!hasPermission('kick')) {
+            showToast('У вас нет прав на кик!', 'error');
+            return;
+        }
+        
+        if (confirm('Кикнуть этого пользователя?')) {
+            database.ref('servers/' + state.currentServer + '/members/' + targetUserId).remove();
+            database.ref('users/' + targetUserId + '/servers/' + state.currentServer).remove();
+            addLog('Кик пользователя: ' + targetUserId);
+            showToast('Пользователь кикнут!');
+        }
+    }
+    
+    function banUser() {
+        if (!hasPermission('ban')) {
+            showToast('У вас нет прав на бан!', 'error');
+            return;
+        }
+        
+        document.getElementById('banModal').classList.add('show');
+    }
+    
+    function confirmBan() {
+        const targetUserId = state.activeChat;
+        if (!targetUserId) return;
+        
+        database.ref('servers/' + state.currentServer + '/banned/' + targetUserId).set(true);
+        database.ref('servers/' + state.currentServer + '/members/' + targetUserId).remove();
+        database.ref('users/' + targetUserId + '/banned').set(true);
+        addLog('Бан пользователя: ' + targetUserId);
+        
+        closeModal('banModal');
+        showToast('Пользователь забанен!');
+    }
+    
+    function unbanUser() {
+        if (!hasPermission('ban')) {
+            showToast('У вас нет прав на разбан!', 'error');
+            return;
+        }
+        
+        document.getElementById('unbanModal').classList.add('show');
+    }
+    
+    function confirmUnban() {
+        const targetUserId = state.activeChat;
+        if (!targetUserId) return;
+        
+        database.ref('users/' + targetUserId + '/banned').remove();
+        database.ref('servers/' + state.currentServer + '/members/' + targetUserId).set(true);
+        addLog('Разбан пользователя: ' + targetUserId);
+        
+        closeModal('unbanModal');
+        showToast('Пользователь разбанен!');
+    }
+    
+    function changeRole() {
+        if (!hasPermission('manageRoles')) {
+            showToast('У вас нет прав на смену ролей!', 'error');
+            return;
+        }
+        
+        document.getElementById('changeRoleModal').classList.add('show');
+    }
+    
+    function confirmChangeRole() {
+        const targetUserId = state.activeChat;
+        const newRole = document.getElementById('roleSelect').value;
+        
+        if (!targetUserId) return;
+        
+        database.ref('users/' + targetUserId + '/role').set(newRole);
+        addLog('Смена роли пользователя ' + targetUserId + ' на ' + newRole);
+        
+        closeModal('changeRoleModal');
+        showToast('Роль изменена!');
+    }
+    
+    // ===== ЛОГИ =====
+    function loadLogs() {
+        database.ref('logs').on('value', (snapshot) => {
+            state.logs = snapshot.val() || {};
+        });
+    }
+    
+    function addLog(action) {
+        database.ref('logs').push({
+            userId: state.currentUser.originalId,
+            userName: state.currentUser.name,
+            action: action,
+            timestamp: Date.now()
+        });
+    }
+    
+    // ===== СООБЩИТЬ О БАГАХ =====
+    function showBugReportModal() {
+        document.getElementById('bugReportModal').classList.add('show');
+    }
+    
+    function sendBugReport() {
+        const description = document.getElementById('bugDescription').value.trim();
+        const screenshot = document.getElementById('bugScreenshot').files[0];
+        
+        if (!description && !screenshot) {
+            showToast('Опишите баг или прикрепите скриншот!', 'error');
+            return;
+        }
+        
+        const reportRef = database.ref('bug_reports').push();
+        const report = {
+            userId: state.currentUser.originalId,
+            userName: state.currentUser.name,
+            description: description,
+            timestamp: Date.now()
+        };
+        
+        if (screenshot) {
+            const fileRef = storage.ref('bug_screenshots/' + Date.now() + '_' + screenshot.name);
+            fileRef.put(screenshot).then(snapshot => {
+                fileRef.getDownloadURL().then(url => {
+                    report.screenshot = url;
+                    reportRef.set(report);
+                    closeModal('bugReportModal');
+                    showToast('Баг отправлен! Спасибо!');
+                });
+            });
+        } else {
+            reportRef.set(report);
+            closeModal('bugReportModal');
+            showToast('Баг отправлен! Спасибо!');
+        }
+    }
+    
+    // ===== ПРЕМИУМ И ОПЛАТА =====
+    function showPaymentModal() {
+        document.getElementById('paymentModal').classList.add('show');
+        document.getElementById('paymentContent').innerHTML = `
+            <div style="margin-bottom:20px;">
+                <div style="font-size:16px;font-weight:bold;margin-bottom:10px;">Переведите деньги на карту:</div>
+                <div style="background:var(--bg-tertiary);padding:15px;border-radius:10px;margin-bottom:10px;">
+                    <div style="font-size:18px;font-weight:bold;">💳 ${CARD_NUMBER}</div>
+                    <div style="font-size:14px;color:var(--text-secondary);">Получатель: ${CARD_HOLDER}</div>
+                </div>
+                <div style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">
+                    Стоимость: <b style="color:var(--green);">100₽</b> за 1 месяц Premium
+                </div>
+                <div style="font-size:14px;color:var(--text-secondary);margin-bottom:20px;">
+                    После оплаты отправьте скриншот чека сюда: <b>${ADMIN_TELEGRAM}</b>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('paymentModal')">Отмена</button>
+                <button class="modal-btn confirm" onclick="markAsPaid()">✅ Я оплатил(а)</button>
+            </div>
+        `;
+    }
+    
+    function markAsPaid() {
+        // Отправляем админу уведомление о оплате
+        const paymentRef = database.ref('payments').push();
+        paymentRef.set({
+            userId: state.currentUser.originalId,
+            userName: state.currentUser.name,
+            amount: 100,
+            status: 'pending',
+            timestamp: Date.now()
+        });
+        
+        // Если админ - выдаём Premium автоматически
+        if (state.currentUser.email === 'blestyshca254@gmail.com') {
+            database.ref('users/' + state.currentUser.originalId).update({ premium: true, premiumUntil: Date.now() + 30 * 24 * 60 * 60 * 1000 });
+            state.currentUser.premium = true;
+            closeModal('paymentModal');
+            showToast('🎉 Premium активирован!');
+        } else {
+            closeModal('paymentModal');
+            showToast('Оплата отправлена на проверку! Ожидайте.', 'success');
+        }
+    }
+    
+    function showPremium() {
+        const userPremium = state.currentUser.premium;
+        const content = `
+            <div style="text-align:center;padding:20px;">
+                <div style="font-size:60px;margin-bottom:15px;">💎</div>
+                <div style="font-size:24px;font-weight:bold;margin-bottom:10px;">${userPremium ? 'Вы Premium!' : 'Стань Premium'}</div>
+                <div style="color:var(--text-secondary);margin-bottom:20px;">Всего за 100₽ в месяц!</div>
+                <div style="background:var(--bg-tertiary);border-radius:10px;padding:15px;text-align:left;margin-bottom:20px;">
+                    <div>🎨 Все темы</div>
+                    <div>😎 Дополнительные стикеры</div>
+                    <div>🎭 Свои эмодзи</div>
+                    <div>👑 Бейдж Premium</div>
+                </div>
+                <button class="modal-btn confirm" style="width:100%;" onclick="showPaymentModal()">💳 Оплатить 100₽</button>
+            </div>
+        `;
+        showModal('premiumModal', '💎 Premium', content);
+    }
+    
+    // ===== ПАНЕЛЬ ОПЛАТ (АДМИН) =====
+    function showPaymentsPanel() {
+        if (state.currentUser.email !== 'blestyshca254@gmail.com' && state.currentUser.role !== 'admin') {
+            showToast('Только админ может видеть оплаты!', 'error');
+            return;
+        }
+        
+        document.getElementById('paymentsAdminModal').classList.add('show');
+        const list = document.getElementById('paymentsList');
+        list.innerHTML = 'Загрузка...';
+        
+        database.ref('payments').on('value', (snapshot) => {
+            list.innerHTML = '';
+            const payments = snapshot.val() || {};
+            if (Object.keys(payments).length === 0) {
+                list.innerHTML = '<div style="text-align:center;padding:20px;">Оплат пока нет</div>';
+                return;
+            }
+            
+            Object.entries(payments).forEach(([paymentId, payment]) => {
+                const paymentDiv = document.createElement('div');
+                paymentDiv.style.cssText = 'padding:10px;border-bottom:1px solid var(--border);margin-bottom:10px;';
+                paymentDiv.innerHTML = `
+                    <div style="font-weight:bold;">${payment.userName}</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">${payment.amount}₽</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">${new Date(payment.timestamp).toLocaleString('ru-RU')}</div>
+                    <button class="modal-btn confirm" style="margin-top:10px;width:100%;" onclick="givePremium('${payment.userId}')">✅ Выдать Premium</button>
+                `;
+                list.appendChild(paymentDiv);
+            });
+        });
+    }
+    
+    function givePremium(userId) {
+        database.ref('users/' + userId).update({ premium: true, premiumUntil: Date.now() + 30 * 24 * 60 * 60 * 1000 });
+        showToast('Premium выдан!');
+    }
+    
+    // ===== ПОДДЕРЖКА =====
+    function openSupport() {
+        state.supportOpen = true;
+        document.getElementById('supportChat').classList.add('active');
+        loadSupportMessages();
+    }
+    
+    function closeSupport() {
+        state.supportOpen = false;
+        document.getElementById('supportChat').classList.remove('active');
+    }
+    
+    function loadSupportMessages() {
+        const container = document.getElementById('supportMessages');
+        container.innerHTML = '';
+        
+        database.ref('support/' + state.currentUser.originalId).orderByChild('timestamp').limitToLast(50)
+            .on('value', snapshot => {
+                container.innerHTML = '';
+                const messages = snapshot.val();
+                if (messages) {
+                    Object.values(messages).forEach(msg => {
+                        const msgDiv = document.createElement('div');
+                        msgDiv.style.cssText = 'padding:10px;border-radius:10px;margin-bottom:10px;max-width:80%;';
+                        msgDiv.style.background = msg.fromUser ? 'var(--accent)' : 'var(--bg-tertiary)';
+                        msgDiv.style.alignSelf = msg.fromUser ? 'flex-end' : 'flex-start';
+                        msgDiv.textContent = msg.text;
+                        container.appendChild(msgDiv);
+                    });
+                }
+                container.scrollTop = container.scrollHeight;
+            });
+    }
+    
+    function handleSupportEnter(e) {
+        if (e.key === 'Enter') {
+            const input = document.getElementById('supportInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            database.ref('support/' + state.currentUser.originalId).push({
+                text: text,
+                fromUser: true,
+                timestamp: Date.now()
+            });
+            
+            // Автоответ бота
+            setTimeout(() => {
+                database.ref('support/' + state.currentUser.originalId).push({
+                    text: 'Спасибо! Мы рассмотрим ваше обращение в ближайшее время.',
+                    fromUser: false,
+                    timestamp: Date.now()
+                });
+            }, 1000);
+            
+            input.value = '';
+        }
+    }
+    
+    // ===== КОНТЕКСТНОЕ МЕНЮ =====
+    function showContextMenu(x, y) {
+        document.getElementById('contextMenu').style.left = x + 'px';
+        document.getElementById('contextMenu').style.top = y + 'px';
+        document.getElementById('contextMenu').classList.add('active');
+    }
+    
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.context-menu')) {
+            document.getElementById('contextMenu').classList.remove('active');
+        }
+    });
+    
+    document.addEventListener('contextmenu', function(e) {
+        const messageEl = e.target.closest('.message');
+        if (messageEl) {
+            e.preventDefault();
+            state.selectedMessage = {
+                element: messageEl,
+                text: messageEl.querySelector('.message-text')?.textContent || '',
+                isOwn: messageEl.classList.contains('sent')
+            };
+            showContextMenu(e.clientX, e.clientY);
+        }
+    });
+    
+    function replyToMessage() {
+        state.replyTo = state.selectedMessage.text;
+        const input = document.getElementById('messageInput');
+        input.placeholder = `Ответ: ${state.replyTo.substring(0, 30)}...`;
+        input.focus();
+        document.getElementById('contextMenu').classList.remove('active');
+    }
+    
+    function copyMessage() {
+        if (state.selectedMessage) {
+            navigator.clipboard.writeText(state.selectedMessage.text);
+            showToast('Скопировано!');
+        }
+        document.getElementById('contextMenu').classList.remove('active');
+    }
+    
+    function deleteMessage() {
+        if (state.selectedMessage && state.selectedMessage.isOwn) {
+            state.selectedMessage.element.remove();
+            showToast('Сообщение удалено');
+        } else {
+            showToast('Нельзя удалить чужое сообщение!', 'error');
+        }
+        document.getElementById('contextMenu').classList.remove('active');
+    }
+    
+    // ===== ЭМОДЗИ =====
+    function toggleEmojiPanel() {
+        const panel = document.getElementById('emojiPanel');
+        panel.classList.toggle('active');
+        
+        if (panel.classList.contains('active')) {
+            const grid = document.getElementById('emojiGrid');
+            grid.innerHTML = '';
+            EMOJIS.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.className = 'emoji-item';
+                btn.textContent = emoji;
+                btn.onclick = () => {
+                    const input = document.getElementById('messageInput');
+                    input.value += emoji;
+                    input.focus();
+                    panel.classList.remove('active');
+                };
+                grid.appendChild(btn);
+            });
+        }
+    }
+    
+    // ===== ВСПОМОГАТЕЛЬНЫЕ =====
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('show');
+    }
+    
+    function showModal(modalId, title, content) {
+        document.getElementById(modalId).classList.add('show');
+        document.getElementById(modalId).querySelector('.modal-title').textContent = title;
+        document.getElementById(modalId).querySelector('.modal-content').innerHTML = `
+            <div class="modal-title">${title}</div>
+            ${content}
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('${modalId}')">Закрыть</button>
+            </div>
+        `;
+    }
+    
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.style.background = type === 'error' ? '#ff6b6b' : type === 'success' ? '#43b581' : '#3498db';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    function logout() {
+        if (state.currentUser) {
+            database.ref('users/' + state.currentUser.originalId).update({ online: false });
+            auth.signOut();
+        }
+        localStorage.removeItem('messengerSession');
+        window.location.reload();
+    }
+    
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    window.onload = function() {
+        const savedSession = localStorage.getItem('messengerSession');
+        if (savedSession) {
+            database.ref('users/' + savedSession).once('value', (snapshot) => {
+                if (snapshot.exists()) {
+                    const user = snapshot.val();
+                    user.online = true;
+                    database.ref('users/' + savedSession).update({ online: true });
+                    state.currentUser = user;
+                    enterApp();
+                }
+            });
+        }
+    };
+</script>
+
+</body>
+</html>
